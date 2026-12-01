@@ -118,3 +118,9 @@
   badge.addEventListener("pointercancel", () => { down = null; });
   badge.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
 })();
+
+// Extras for this app, kept out of the big page file: the cast icon (play on a TV or speaker).
+(() => {
+  if (document.querySelector('script[src$="cast.js"]')) return;
+  const s = document.createElement("script"); s.src = "cast.js"; s.defer = true; document.head.append(s);
+})();
