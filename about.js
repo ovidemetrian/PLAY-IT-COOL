@@ -34,6 +34,12 @@
   .about-links { display: flex; flex-wrap: wrap; gap: 1.6cqw; margin-top: 1cqw; }
   .about-links a { padding: 1.4cqw 2.6cqw; border: 1px solid #ffffff60; border-radius: 2cqw; color: #fff; text-decoration: none;
     font-size: 2.6cqw; letter-spacing: .06em; background: #ffffff14; }
+  .about-share { margin: 3cqw 0 1cqw; padding: 3cqw; border: 1px solid #ffffff40; border-radius: 3cqw; background: #ffffff10; text-align: center; }
+  .about-share button { width: 100%; height: 11cqw; border: 1px solid #fff; border-radius: 2.6cqw; cursor: pointer; color: #fff; font: inherit; font-size: 3.6cqw;
+    font-weight: 800; letter-spacing: .14em; background: linear-gradient(180deg, #f4b322, #d97a06); text-shadow: 0 1px 2px #0008;
+    box-shadow: inset 0 1px 0 #fff6, inset 0 -.6cqw 0 #0004, 0 .9cqw 0 #552400, 0 1.6cqw 2.4cqw #0008; transition: transform .08s, box-shadow .08s; }
+  .about-share button:active { transform: translateY(.8cqw); box-shadow: inset 0 1px 0 #fff4, 0 .1cqw 0 #552400, 0 .4cqw .6cqw #0008; }
+  .about-share p { margin: 2cqw 0 0 !important; font-size: 2.7cqw !important; color: #ffffffc8 !important; }
   .about-credit { margin-top: 5cqw !important; text-align: center; font-size: 2.6cqw !important; color: #ffffffb0 !important; }
   .about-credit b { color: #fff; }
   `;
@@ -53,6 +59,8 @@
       '<button type="button" class="about-x" aria-label="Close">✕</button></div>' +
       '<div class="about-body">' +
         (data.tagline ? '<p class="about-tag">' + esc(data.tagline) + '</p>' : "") +
+        '<div class="about-share"><button type="button" class="about-sharebtn">↗ SHARE THIS APP</button>' +
+          '<p>Send it by text, WhatsApp or email. They open the link and choose Add to Home screen. Their songs stay on their own phone.</p></div>' +
         (data.sections || []).map(s => '<h3>' + esc(s.h) + '</h3>' +
           (s.p ? [].concat(s.p).map(p => '<p>' + esc(p) + '</p>').join("") : "") +
           (s.list ? '<ul>' + s.list.map(li => '<li>' + esc(li) + '</li>').join("") + '</ul>' : "")).join("") +
@@ -62,6 +70,18 @@
       '</div>' +
     '</div>';
   document.body.append(wrap);
+
+  // Share: always the public GitHub link (also from the copy the EPIC HOME box serves at home), with a line of text ready to send.
+  const share = Object.assign({
+    url: location.hostname.endsWith("github.io") ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://ovidemetrian.github.io/PLAY-IT-COOL/",
+    title: "Play It Cool",
+    text: "Play It Cool, the Möbius Bar mini player: your own songs with a glowing wave and lights. Open the link, then Add to Home screen."
+  }, data.share || {});
+  wrap.querySelector(".about-sharebtn").addEventListener("click", async () => {
+    if (navigator.share) { try { await navigator.share({ title: share.title, text: share.text, url: share.url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(share.text + " " + share.url); } catch {}
+    location.href = "sms:?&body=" + encodeURIComponent(share.text + " " + share.url);   // no share sheet: open a text message
+  });
   const closeBtn = wrap.querySelector(".about-x");
   const body = wrap.querySelector(".about-body");
 
