@@ -41,6 +41,11 @@
   btn.innerHTML = ICON;
   const msg = document.createElement("div"); msg.className = "cast-msg"; msg.setAttribute("role", "status");
   stage.append(btn, msg);
+  // only on the Play page: on Songs and Video the corner belongs to their own keys
+  const playKey = document.querySelector('.nav button[data-p="0"]');
+  const onPlay = () => { btn.style.visibility = !playKey || playKey.getAttribute("aria-current") === "true" ? "" : "hidden"; };
+  if (playKey) new MutationObserver(onPlay).observe(playKey, { attributes: true, attributeFilter: ["aria-current"] });
+  onPlay();
   let msgTimer;
   const say = (text, ms = 5000) => { msg.textContent = text; msg.classList.add("on"); clearTimeout(msgTimer); msgTimer = setTimeout(() => msg.classList.remove("on"), ms); };
 
