@@ -20,3 +20,6 @@ After changing files, raise `CACHE` in `sw.js` so installed copies update.
 ---
 
 Design by **Ovi Demetrian** · built with Claude
+
+## License
+© 2026 Ovidiu Demetrian (Ovi) / Media Content Delivery LLC. All rights reserved. See [LICENSE](LICENSE). No reuse, redistribution or AI training without written permission.
