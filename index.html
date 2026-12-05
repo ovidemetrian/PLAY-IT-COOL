@@ -900,10 +900,14 @@
     if (!recDest) { $(".vnote").textContent = "This browser can't record the sound. Try Chrome on Android or Safari on iPhone."; return; }
     vc.width = shape === "v" ? 1080 : 1920; vc.height = shape === "v" ? 1920 : 1080;
     paintVideo();
-    const stream = new MediaStream([...vc.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
+    // long files (a NotebookLM podcast, a DJ set): lower the bitrate so an hour stays near 1.2 GB and the phone doesn't run out of memory
+    if (!(player.duration > 0)) await new Promise(ok => { player.addEventListener("loadedmetadata", ok, { once: true }); setTimeout(ok, 3000); });
+    const dur = isFinite(player.duration) ? player.duration : 0, long = dur > 900;
+    const vbps = long ? Math.max(1.5e6, Math.min(8e6, 9.6e9 / dur)) : 8e6, abps = long ? 128e3 : 192e3;
+    const stream = new MediaStream([...vc.captureStream(long ? 24 : 30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
     const type = pickType(), chunks = [];
     let mr;
-    try { mr = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 8e6, audioBitsPerSecond: 192e3 }, type ? { mimeType: type } : {})); }
+    try { mr = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: vbps, audioBitsPerSecond: abps }, type ? { mimeType: type } : {})); }
     catch { mr = new MediaRecorder(stream); }
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = () => {
@@ -923,7 +927,9 @@
     rec = mr; mr.start();   // one whole file at the end: sliced recording made iPhone MP4s that played only a piece
     await player.play().catch(() => {});
     showBox("rec");
-    $(".vnote").textContent = "Recording the whole song. Keep the screen on; you can stop early and keep what's recorded.";
+    $(".vnote").textContent = long
+      ? "Recording " + fmtT(dur) + " live, about " + Math.round((vbps + abps) * dur / 8 / 1048576) + " MB. Keep the screen on and the phone on the charger; you can stop early and keep what's recorded."
+      : "Recording the whole song. Keep the screen on; you can stop early and keep what's recorded.";
   }
   function stopRec() { if (rec && rec.state !== "inactive") rec.stop(); }
   // the screen drawing stops when the phone locks or the app goes to the background: pause song and video together, carry on when back
