@@ -912,17 +912,28 @@
       recName = (songs[cur] ? songs[cur].title : "Mobius Bar") + " - Möbius Bar " + (shape === "v" ? "vertical" : "horizontal") + (mime.includes("mp4") ? ".mp4" : ".webm");
       stream.getVideoTracks().forEach(t => t.stop());
       try { if (wake) wake.release(); } catch {} wake = null;
-      rec = null; showBox("done");
+      rec = null; recHeld = false; showBox("done");
       $(".vnote").textContent = "Ready: " + (recBlob.size / 1048576).toFixed(1) + " MB " + (mime.includes("mp4") ? "MP4" : "WebM") + ". Tap Save video, then upload it to YouTube.";
     };
     try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch {}
-    player.currentTime = 0;
+    // the recorder starts first, then the song from 0:00, so the opening seconds are in the video
+    player.pause();
+    if (player.currentTime > 0) await new Promise(ok => { player.addEventListener("seeked", ok, { once: true }); setTimeout(ok, 1500); player.currentTime = 0; });
+    paintVideo();
+    rec = mr; mr.start();   // one whole file at the end: sliced recording made iPhone MP4s that played only a piece
     await player.play().catch(() => {});
-    rec = mr; mr.start(1000);
     showBox("rec");
     $(".vnote").textContent = "Recording the whole song. Keep the screen on; you can stop early and keep what's recorded.";
   }
   function stopRec() { if (rec && rec.state !== "inactive") rec.stop(); }
+  // the screen drawing stops when the phone locks or the app goes to the background: pause song and video together, carry on when back
+  let recHeld = false;
+  document.addEventListener("visibilitychange", () => {
+    if (!rec) return;
+    if (document.hidden && rec.state === "recording") { recHeld = true; player.pause(); try { rec.pause(); } catch {} }
+    else if (!document.hidden && recHeld) { recHeld = false; try { rec.resume(); } catch {} try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then(w => { wake = w; }, () => {}); } catch {} player.play().catch(() => {});
+      $(".vnote").textContent = "Recording continued from where it paused. Keep the screen on until the song ends."; }
+  });
   document.querySelectorAll(".shape").forEach(b => b.addEventListener("click", () => startRec(b.dataset.shape)));
   $(".stop").addEventListener("click", () => { player.pause(); stopRec(); });
   $(".save").addEventListener("click", async () => {
