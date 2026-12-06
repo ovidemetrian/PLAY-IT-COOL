@@ -678,12 +678,20 @@
         i ? ctx.lineTo(x + w * i / N, yy) : ctx.moveTo(x, yy);
       }
     };
-    const grad = (base, a) => { const g = ctx.createLinearGradient(x, 0, x + w, 0); for (let j = 0; j <= 4; j++) g.addColorStop(j / 4, rgba(lift(color(base + j * .8 + cph)), a)); return g; };
-    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "butt";
-    ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = 8 * k; ctx.shadowOffsetY = 2 * k;
-    trace(1); ctx.lineWidth = 11 * k; ctx.strokeStyle = "rgba(8,4,16,.55)"; ctx.stroke();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    for (const [lw, al, base, dir] of [[7, .3, 0, 1], [2.8, 1, 1.5, 1], [1.7, .8, 3, -.6]]) { trace(dir); ctx.lineWidth = lw * k; ctx.strokeStyle = grad(base, al); ctx.stroke(); }
+    // more colour: each stop mixes the mood's colour with a rainbow that slowly travels along the wave
+    const rainbow = h => { h = ((h % 1) + 1) % 1; const f = n => { const q = (n + h * 12) % 12; return 255 * (.5 - .5 * Math.max(-1, Math.min(q - 3, 9 - q, 1))); };
+      return [f(0), f(8), f(4)]; };   // full-strength hue: red, orange, yellow, green, blue, violet
+    const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    const grad = (base, a) => { const g = ctx.createLinearGradient(x, 0, x + w, 0);
+      for (let j = 0; j <= 8; j++) g.addColorStop(j / 8, rgba(mix(lift(color(base + j * .55 + cph), .2), rainbow(j / 8 + base * .13 + cph * .05), .5), a)); return g; };
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = 10 * k; ctx.shadowOffsetY = 2 * k;
+    trace(1); ctx.lineWidth = 17 * k; ctx.strokeStyle = "rgba(8,4,16,.5)"; ctx.stroke();
+    ctx.shadowOffsetY = 0;
+    ctx.globalCompositeOperation = "lighter";   // the coloured strands add up into a glow where they cross
+    trace(1); ctx.lineWidth = 22 * k; ctx.shadowBlur = 24 * k; ctx.shadowColor = rgba(lift(color(cph * 2)), .9); ctx.strokeStyle = grad(.7, .16 + pulse * .12); ctx.stroke();
+    ctx.shadowBlur = 0;
+    for (const [lw, al, base, dir] of [[10, .35, 0, 1], [4.2, 1, 1.5, 1], [2.6, .9, 3, -.6], [2, .75, 4.5, .35]]) { trace(dir); ctx.lineWidth = lw * k; ctx.strokeStyle = grad(base, al); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -721,12 +729,12 @@
     paintRays(fxc, W, H, W / 2, showing ? H * .5 : waveY * dpr);
     const d = player.duration, has = cur >= 0 && d > 0 && isFinite(d), t = has ? player.currentTime / d : 0;
     if (showing) {
-      paintWave(fxc, 0, H * .55, W, Math.min(W, H) * .24, dpr * 1.6);
+      paintWave(fxc, 0, H * .55, W, Math.min(W, H) * .32, dpr * 1.9);
       fxc.fillStyle = "rgba(255,255,255,.22)"; fxc.fillRect(0, H - 3 * dpr, W, 3 * dpr);   // a thin time line along the bottom
       fxc.fillStyle = rgba(lift(color(cph * 2)), 1); fxc.fillRect(0, H - 3 * dpr, W * t, 3 * dpr);
       floatShow(dt);
       if (beatHit && clock - lastSwap > 2.2 && !(songs[cur] && songs[cur].art)) { lastSwap = clock; rotate(); }   // the picture swaps on the beat
-    } else if (page === 0) paintWave(fxc, 0, waveY * dpr, W, Math.min(H * .15, waveY * dpr * .8), dpr);
+    } else if (page === 0) paintWave(fxc, 0, waveY * dpr, W, Math.min(H * .24, waveY * dpr * .92), dpr * 1.3);
     beatHit = false;
     const glow = color(cph * 2);
     big.style.setProperty("--pl", pulse.toFixed(3));
@@ -852,7 +860,7 @@
     const g = vx.createRadialGradient(w / 2, h * .45, Math.min(w, h) * .3, w / 2, h * .45, Math.max(w, h) * .75);
     g.addColorStop(0, "rgba(11,6,20,0)"); g.addColorStop(1, "rgba(11,6,20,.5)"); vx.fillStyle = g; vx.fillRect(0, 0, w, h);
     paintRays(vx, w, h, w / 2, h / 2);
-    paintWave(vx, 0, h / 2, w, (tall ? h * .1 : h * .2), k * 1.6);
+    paintWave(vx, 0, h / 2, w, (tall ? h * .15 : h * .29), k * 2);
     // top corner: the song's cover, then its title and artist / album
     const s = songs[cur], m = 18 * k, A = 46 * k;
     vx.save(); vx.shadowColor = "rgba(0,0,0,.6)"; vx.shadowBlur = 10 * k;
