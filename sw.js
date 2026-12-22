@@ -1,9 +1,9 @@
 // Möbius Bar Mini Player: offline shell. Songs and the song list always come from the network.
 // The page and the app settings (manifest: name, icon) always come fresh from GitHub; the saved copy is only for offline.
-const CACHE = "mobius-mini-solo-v16-r2";
+const CACHE = "mobius-mini-solo-v16-r3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./about.js", "./cast.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
-self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("mobius-mini-solo-v") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || u.pathname.includes("/audio/") || r.headers.has("range")) return;
